@@ -36,6 +36,7 @@
 - [🔍 End-to-End Workflow](#-end-to-end-workflow)
 - [📈 Companion Projects](#-companion-projects)
 - [❓ FAQ](#-faq)
+- [📜 Changelog](#-changelog)
 - [🤝 Contributing](#-contributing)
 - [📄 License](#-license)
 - [💛 Support](#-support)
@@ -76,7 +77,8 @@ User Prompt
     │  Qwen        │ ──▶ │  GLM         │ ──▶ │  DeepSeek   │
     │  Surgeon     │     │  Inspector   │     │  Arbiter    │
     │  (qwen3-     │     │  (glm-4.5-air│     │  (v4-pro)   │
-    │   coder-plus)│     │   / glm-4.7) │     │             │
+    │   coder-plus)│     │ / glm-4.6v-  │     │             │
+    │              │     │  flash)      │     │             │
     └──────┬───────┘     └──────┬───────┘     └──────┬──────┘
            │                    │                     │
            └────────────────────┴─────────────────────┘
@@ -156,8 +158,11 @@ Edit `~/.claude/settings.json`, then open `~/.claude/CLAUDE.md`, `~/.claude/.mcp
 
 ### Step 5 — Deploy Ticket Lock
 
+> ⚠️ Run this inside **your target project's repository**, not in the model-federation clone — otherwise the hook is installed into the clone's own `.git/`.
+
 ```bash
-cp scripts/pre-commit.template .git/hooks/pre-commit
+cd /path/to/your/project
+cp /path/to/model-federation/scripts/pre-commit.template .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
 
@@ -295,7 +300,7 @@ Both repos are independently published but designed to work together. After depl
 
 <details>
 <summary><b>Q: Can I use only Qwen without GLM?</b></summary>
-Yes. The system auto-degrades to DS+Qwen dual-mode and logs the degradation.
+Yes. Simply leave <code>GLM_API_KEY</code> unconfigured. The system auto-degrades to DS+Qwen dual-mode and logs the degradation reason.
 </details>
 
 <details>
@@ -322,6 +327,12 @@ Before any file write (config changes, CLAUDE.md edits, etc.), the output must p
 <summary><b>Q: Which spec files are loaded for which scenarios?</b></summary>
 The JIT routing table in <code>CLAUDE.template.md</code> maps 11 scenarios (synergy, code review, vision, image gen, DashScope, GLM, OpenCode, logging, data collection, billing, security audit) to <code>spec/*.md</code>. The relevant spec is read only when its trigger word appears.
 </details>
+
+---
+
+## 📜 Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the full version history.
 
 ---
 
