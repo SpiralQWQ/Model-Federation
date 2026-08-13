@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - **dashscope_router.py native API param routing**: `_call_dashscope_native` matched task params by model-name substring (`"t2i" in model`), which is always false for `wan2.7-image-pro` — `--size` / `--n` / `--seed` were silently dropped. Now routes by `task_type` (`image_gen` / `video_gen_t2v` / `video_gen_i2v`).
 - **dashscope_router.py async task query endpoint**: `get_dashscope_result` built `/services/aigc/text2image/image-synthesis/{task_id}`; corrected to the universal `GET /api/v1/tasks/{task_id}`.
+- **dashscope_router.py out-of-box usability**: the module-level `QWEN_API_KEY` check exited even for `--list` / help without a key; the check now lives in the call layer, so listing models and help work key-free and real calls return a clear error.
 
 ### Added
 - **MIT LICENSE** file (© 2026 Spiral), matching the README declaration.

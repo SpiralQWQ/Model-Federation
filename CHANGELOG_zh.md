@@ -9,6 +9,7 @@
 ### 修复
 - **dashscope_router.py 原生 API 参数路由**：`_call_dashscope_native` 原本按模型名字符串（`"t2i" in model`）判断任务参数，对 `wan2.7-image-pro` 恒为假 —— `--size` / `--n` / `--seed` 被悄悄丢弃。现改为按 `task_type`（`image_gen` / `video_gen_t2v` / `video_gen_i2v`）路由。
 - **dashscope_router.py 异步任务查询端点**：`get_dashscope_result` 原本拼成 `/services/aigc/text2image/image-synthesis/{task_id}`，已修正为通用 `GET /api/v1/tasks/{task_id}`。
+- **dashscope_router.py 开箱即用**：模块级 `QWEN_API_KEY` 检查导致无 Key 时连 `--list`/帮助都直接退出；现检查下沉到调用层，无 Key 时列出模型与帮助正常可用，真实调用返回明确错误。
 
 ### 新增
 - **MIT LICENSE 文件**（© 2026 Spiral），与 README 声明一致。
