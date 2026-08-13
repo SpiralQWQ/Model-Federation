@@ -110,7 +110,7 @@ git log ───────┤
 | 安全审计 | 提及"审计/检查漏洞" | `spec/code_review.md` |
 | 跨文件重构 | 提及"重构整个项目" | `spec/collaboration.md` |
 
-**spec/ 目录结构**（需自行创建，每个文件 30-80 行）：
+**spec/ 目录结构**（随仓库提供，按 README Step 6 复制到项目根目录；每个文件 30-80 行）：
 ```
 spec/
 ├── collaboration.md     # 三方/四方协同协议

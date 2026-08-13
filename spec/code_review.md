@@ -46,7 +46,7 @@
 ```
 [CR] 自检清单:
 [CR] .gitignore 已包含 daily_data*.json: [是/否]
-[CR] 无 C:\Users\ 硬编码路径: [是/否]
+[CR] 无本机用户目录硬编码路径: [是/否]
 [CR] 无 API Key/Token 明文: [是/否]
 [CR] CLAUDE.md 变更已走确认流程: [是/否]
 ```

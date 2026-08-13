@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-V6.0 Ticket Lock — PreToolUse hook for Edit/Write operations.
+V7.2 Ticket Lock — PreToolUse hook for Edit/Write operations.
 Checks .claude/synergy_locks/ for a valid .ticket before allowing writes.
 Blocked operations exit with code 1, which causes Claude Code to abort the tool call.
 
