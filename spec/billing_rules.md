@@ -7,10 +7,10 @@
 
 | 类型 | 标记 | 适用模型 |
 |------|------|---------|
-| 按量扣费 | ⚠️ | qwen3.7-max, glm-4.7 等 |
+| 按量扣费 | ⚠️ | qwen-max, glm-4.7 等 |
 | Google 付费 | 💳 | gemini-3.5-flash |
 | 赠送额度内 | ℹ️ | qwen-long, glm-4.5-air 等 |
-| 免费模型 | ✅ | GLM-4.6V-Flash |
+| 免费模型 | ✅ | glm-4.6v-flash |
 | 积分支付 | 💎 | suitui-ai 所有模型 |
 
 ## 播报格式
@@ -27,16 +27,16 @@
 📊 [会话 Token 累计]
    引擎       模型                   输入→输出 Token   计费类型
    ─────────────────────────────────────────────────────────
-   DeepSeek   claude-sonnet-5        12,345→2,100      💎 订阅（不计）
-   Qwen       qwen3.7-plus           3,200→800        ⚠️ 按量扣费
+   DeepSeek   deepseek-v4-flash      12,345→2,100      💎 订阅（不计）
+   Qwen       qwen-max                3,200→800        ⚠️ 按量扣费
    GLM        glm-4.5-air              800→200        ℹ️ 赠送额度
    ─────────────────────────────────────────────────────────
    总计                              16,345→3,100     = 19,445 Token
-   模型涉及: claude-sonnet-5 / qwen3.7-plus / glm-4.5-air
+   模型涉及: deepseek-v4-flash / qwen-max / glm-4.5-air
 ```
 
 **填入日志格式**：
-- `Token 消耗: 19,445 Token（claude-sonnet-5 + qwen3.7-plus + glm-4.5-air）`
+- `Token 消耗: 19,445 Token（deepseek-v4-flash + qwen-max + glm-4.5-air）`
 - `花费反馈: Qwen ⚠️ 按量扣费 / GLM ℹ️ 赠送额度`
 
 ## 降级兜底

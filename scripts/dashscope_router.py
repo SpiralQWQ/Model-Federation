@@ -13,13 +13,13 @@ DeepSeek (决策脑) + DashScope (领域专家) 协同工作流。
   图像生成 → wan2.7-image-pro
 
 用法：
-  python tools/dashscope_router.py <task_type> <prompt_or_path> [options]
+  python scripts/dashscope_router.py <task_type> <prompt_or_path> [options]
 
 示例：
-  python tools/dashscope_router.py code "写一个快速排序的Python实现"
-  python tools/dashscope_router.py long_text "总结这些文档..." --files a.pdf b.docx
-  python tools/dashscope_router.py image_gen "赛博朋克城市夜景" --size 1024x1024
-  python tools/dashscope_router.py video_understanding ./video.mp4 "总结视频内容"
+  python scripts/dashscope_router.py code "写一个快速排序的Python实现"
+  python scripts/dashscope_router.py long_text "总结这些文档..." --files a.pdf b.docx
+  python scripts/dashscope_router.py image_gen "赛博朋克城市夜景" --size 1024x1024
+  python scripts/dashscope_router.py video_understanding ./video.mp4 "总结视频内容"
 """
 
 import json
@@ -303,7 +303,7 @@ def call_dashscope(task_type: str, prompt: str, **kwargs) -> dict:
     start_time = time.time()
 
     if api_type == "dashscope_native":
-        result = _call_dashscope_native(config, prompt, **kwargs)
+        result = _call_dashscope_native(task_type, config, prompt, **kwargs)
     else:
         result = _call_openai_compatible(config, prompt, **kwargs)
 
@@ -428,7 +428,7 @@ def _call_openai_compatible(config: dict, prompt: str, **kwargs) -> dict:
         return {"error": str(e)}
 
 
-def _call_dashscope_native(config: dict, prompt: str, **kwargs) -> dict:
+def _call_dashscope_native(task_type: str, config: dict, prompt: str, **kwargs) -> dict:
     """
     原生 DashScope API 调用（图像/视频生成）
     注意：这些是异步 API，提交后返回 task_id，需轮询
@@ -442,8 +442,8 @@ def _call_dashscope_native(config: dict, prompt: str, **kwargs) -> dict:
         "parameters": {}
     }
 
-    # 图像生成参数
-    if "t2i" in model:
+    # 图像生成参数（按任务类型判断，而非模型名子串）
+    if task_type == "image_gen":
         size = kwargs.get("size", "1024*1024")
         body["input"]["negative_prompt"] = kwargs.get("negative_prompt", "")
         body["parameters"] = {
@@ -453,8 +453,8 @@ def _call_dashscope_native(config: dict, prompt: str, **kwargs) -> dict:
         if "seed" in kwargs:
             body["parameters"]["seed"] = kwargs["seed"]
 
-    # 视频生成参数
-    if "t2v" in model or "i2v" in model:
+    # 视频生成参数（按任务类型判断，而非模型名子串）
+    if task_type in ("video_gen_t2v", "video_gen_i2v"):
         if kwargs.get("image_url"):
             body["input"]["image_url"] = kwargs["image_url"]
         duration = kwargs.get("duration", 5)
@@ -492,18 +492,11 @@ def _call_dashscope_native(config: dict, prompt: str, **kwargs) -> dict:
 
 def get_dashscope_result(task_id: str, task_type: str = "image_gen") -> dict:
     """查询异步任务结果（图像/视频生成）"""
-    config = MODEL_REGISTRY.get(task_type, MODEL_REGISTRY["image_gen"])
-    model = config["model"]
-
-    # DashScope 异步任务查询端点
-    endpoint_map = {
-        "wan2.7-image-pro": "/services/aigc/text2image/image-synthesis",
-        "qwen-image-2.0-pro": "/services/aigc/text2image/image-synthesis",
-    }
-    endpoint = endpoint_map.get(model, endpoint_map["wan2.7-image-pro"])
+    # DashScope 异步任务通用查询端点：GET /api/v1/tasks/{task_id}
+    endpoint = f"{DASHSCOPE_API_URL}/tasks/{task_id}"
 
     req = urllib.request.Request(
-        f"{DASHSCOPE_API_URL}{endpoint}/{task_id}",
+        endpoint,
         headers={
             "Authorization": f"Bearer {QWEN_API_KEY}",
         },
@@ -730,6 +723,35 @@ _encode_image = encode_image
 
 
 # ============================================================
+# 🎫 协同通行证签发 — Ticket Lock 配套
+# ============================================================
+
+def _issue_synergy_ticket(file_path: str, model: str, task_type: str) -> Optional[str]:
+    """
+    为指定文件签发协同通行证 .claude/synergy_locks/<basename>.ticket。
+    通行证存在时，check_synergy_ticket.py / pre-commit hook 放行 Edit/Write/commit。
+    返回 ticket 绝对路径；签发失败返回 None。
+    """
+    try:
+        base = os.path.basename(file_path)
+        lock_dir = os.path.join(os.getcwd(), ".claude", "synergy_locks")
+        os.makedirs(lock_dir, exist_ok=True)
+        ticket_path = os.path.join(lock_dir, f"{base}.ticket")
+        content = (
+            f"engine: {model}\n"
+            f"task_type: {task_type}\n"
+            f"issued_at: {_dt.now().isoformat()}\n"
+            f"target: {base}\n"
+        )
+        with open(ticket_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return ticket_path
+    except Exception as e:
+        print(f"⚠️ 通行证签发失败: {e}", file=sys.stderr)
+        return None
+
+
+# ============================================================
 # CLI 入口
 # ============================================================
 if __name__ == "__main__":
@@ -739,7 +761,7 @@ if __name__ == "__main__":
 
     if len(sys.argv) < 2:
         print("DashScope 百炼全量模型路由器 — 双引擎协同中枢\n")
-        print("用法: python tools/dashscope_router.py <task_type> <prompt> [options]\n")
+        print("用法: python scripts/dashscope_router.py <task_type> <prompt> [options]\n")
         print("任务类型:")
         for m in list_available_models():
             print(f"  {m['task_type']:<22} → {m['model']:<32} | {m['description']}")
@@ -750,15 +772,16 @@ if __name__ == "__main__":
         print("  --size <WxH>        图像尺寸（图像生成，默认 1024x1024）")
         print("  --compare           展示跨平台模型对比（生成类任务）")
         print("  --role <角色名>      三方协同角色标注（如 主刀医生/质检护士）")
+        print("  --ticket-for <file>  为文件签发协同通行证（Edit/Write/commit 需要）")
         print("  --prompt-file <path> 从文件读取长 Prompt（超长代码场景）")
         print("  --list              列出所有可用模型")
         print("\n示例:")
-        print("  python tools/dashscope_router.py code '实现快速排序'")
-        print("  python tools/dashscope_router.py long_text '总结' --files a.pdf b.docx")
-        print("  python tools/dashscope_router.py image_analysis --image photo.jpg '描述图片'")
-        print("  python tools/dashscope_router.py video_understanding --image video.mp4 '总结视频'")
-        print("  python tools/dashscope_router.py video_understanding --image https://x.com/v.mp4 '总结'")
-        print("  python tools/dashscope_router.py image_gen '赛博朋克城市' --compare")
+        print("  python scripts/dashscope_router.py code '实现快速排序'")
+        print("  python scripts/dashscope_router.py long_text '总结' --files a.pdf b.docx")
+        print("  python scripts/dashscope_router.py image_analysis --image photo.jpg '描述图片'")
+        print("  python scripts/dashscope_router.py video_understanding --image video.mp4 '总结视频'")
+        print("  python scripts/dashscope_router.py video_understanding --image https://x.com/v.mp4 '总结'")
+        print("  python scripts/dashscope_router.py image_gen '赛博朋克城市' --compare")
         sys.exit(0)
 
     task_type = sys.argv[1]
@@ -807,6 +830,9 @@ if __name__ == "__main__":
         elif args[i] == "--role" and i + 1 < len(args):
             kwargs["role"] = args[i + 1]
             i += 2
+        elif args[i] == "--ticket-for" and i + 1 < len(args):
+            kwargs["ticket_for"] = args[i + 1]
+            i += 2
         elif args[i] == "--n" and i + 1 < len(args):
             kwargs["n"] = int(args[i + 1])
             i += 2
@@ -828,5 +854,18 @@ if __name__ == "__main__":
         print("❌ 请提供 prompt 参数", file=sys.stderr)
         sys.exit(1)
 
+    # 分离 --ticket-for（不传给模型调用，仅用于调用成功后签发通行证）
+    ticket_for = kwargs.pop("ticket_for", None)
+
     result = synergy_execute(task_type, prompt, **kwargs)
     print(result)
+
+    # ── 调用成功后为文件签发通行证 ──
+    if ticket_for and not result.startswith("❌"):
+        ticket_path = _issue_synergy_ticket(
+            ticket_for,
+            MODEL_REGISTRY.get(task_type, {}).get("model", "?"),
+            task_type,
+        )
+        if ticket_path:
+            print(f"✅ [通行证] 已为 {os.path.basename(ticket_for)} 签发: {ticket_path}", file=sys.stderr)

@@ -1,6 +1,22 @@
 """
-Universal Image Analyzer - calls external vision APIs automatically.
-Supports: Gemini (free tier), Qwen (Aliyun, cheap), OpenAI (pay-per-use)
+Universal Image Analyzer — 多后端视觉分析
+=========================================
+自动调用外部视觉 API，支持 4 个后端 + 并行双规模式：
+
+  backend       默认模型           说明
+  ------------  -----------------  -----------------------------------
+  parallel      默认 (推荐)       并行双规验证：qwen-vl-max + glm-4.6v-flash
+  qwen          qwen-vl-max       阿里云百炼（便宜、国内快）QWEN_API_KEY
+  gemini        gemini-3.5-flash  Google 免费额度       GEMINI_API_KEY
+  glm           glm-4.6v-flash    智谱免费视觉模型       GLM_API_KEY
+  openai        gpt-4o-mini       按量付费（可选后端）    OPENAI_API_KEY
+  auto          按 qwen→gemini→glm→openai 顺序降级回退
+
+用法：
+  python vision_analyzer.py <image_path> [prompt] [backend]
+示例：
+  python vision_analyzer.py photo.jpg "描述图片" parallel
+  python vision_analyzer.py photo.jpg "OCR" qwen
 """
 import json
 import sys
@@ -10,8 +26,6 @@ import base64
 import urllib.request
 import urllib.error
 
-from PIL import Image
-
 # ── Security: input validation constants ──────────────────────────
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tiff"}
 MAX_IMAGE_PIXELS = 100_000_000  # ~10000×10000, prevents decompression-bomb DoS
@@ -20,8 +34,11 @@ MAX_IMAGE_PIXELS = 100_000_000  # ~10000×10000, prevents decompression-bomb DoS
 def encode_image(image_path, max_size=2048):
     """Open, optionally resize, and base64-encode an image.
 
+    Pillow is optional: if installed, images are downscaled and re-encoded
+    as PNG; otherwise the raw file is base64-encoded as-is.
+
     Raises ValueError for unsupported formats; FileNotFoundError for
-    missing / traversal paths; PIL.UnidentifiedImageError for corrupt files.
+    missing / traversal paths.
     """
     # ── file-type whitelist ──
     ext = os.path.splitext(image_path)[1].lower()
@@ -36,20 +53,31 @@ def encode_image(image_path, max_size=2048):
     if not os.path.isfile(real_path):
         raise FileNotFoundError(f"Not a regular file: {image_path}")
 
-    # ── decompression-bomb protection ──
-    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    # ── Pillow optional: resize + re-encode when available ──
+    try:
+        from PIL import Image
+    except ImportError:
+        Image = None
 
-    img = Image.open(image_path)
+    if Image is not None:
+        try:
+            Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+            img = Image.open(image_path)
+            w, h = img.size
+            if max(w, h) > max_size:
+                ratio = max_size / max(w, h)
+                img = img.resize((int(w * ratio), int(h * ratio)), Image.LANCZOS)
+                print(f"  [已压缩: {w}x{h} → {img.width}x{img.height}]", file=sys.stderr)
+            buf = io.BytesIO()
+            img.save(buf, format="PNG")
+            return base64.b64encode(buf.getvalue()).decode("utf-8")
+        except Exception as e:
+            raise ValueError(f"Image processing failed: {e}") from e
 
-    w, h = img.size
-    if max(w, h) > max_size:
-        ratio = max_size / max(w, h)
-        img = img.resize((int(w * ratio), int(h * ratio)), Image.LANCZOS)
-        print(f"  [已压缩: {w}x{h} → {img.width}x{img.height}]", file=sys.stderr)
-
-    buf = io.BytesIO()
-    img.save(buf, format="PNG")
-    return base64.b64encode(buf.getvalue()).decode("utf-8")
+    # ── Fallback: no Pillow → raw base64 without resizing ──
+    print("  [提示: 未安装 Pillow，图片未缩放直接编码]", file=sys.stderr)
+    with open(image_path, "rb") as f:
+        return base64.b64encode(f.read()).decode("utf-8")
 
 
 def call_qwen(image_path, prompt):
@@ -105,7 +133,7 @@ def call_gemini(image_path, prompt):
 
     img_b64 = encode_image(image_path)
 
-    url = "https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent"
+    url = "https://generativelanguage.googleapis.com/v1/models/gemini-3.5-flash:generateContent"
 
     payload = {
         "contents": [{

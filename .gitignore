@@ -1,6 +1,23 @@
 *.log
+*.pyc
+__pycache__/
 .DS_Store
+.pytest_cache/
+
+# 环境与虚拟环境（密钥/依赖）
+.env
+.venv/
+venv/
 
 # 审计日志（本地生成，不纳入版本控制）
 模型协同日志/
 scripts/模型协同日志/
+
+# 协同通行证（运行时生成，签发后自动创建）
+.claude/synergy_locks/
+
+# 量化数据采集输出（由 dev-log-tool 生成）
+daily_data*.json
+
+# 临时文件
+temp/

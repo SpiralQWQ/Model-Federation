@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="cover_seedream.png" alt="Model Federation V7.0" width="800">
+  <img src="cover_seedream.jpg" alt="Model Federation V7.0" width="800">
 </p>
 
 <p align="center">
@@ -204,7 +204,7 @@ model-federation/
 ├── README.md                     ← English (you are here)
 ├── README_zh.md                  ← 中文
 ├── CLAUDE.template.md            (~140 lines) Core rules + JIT routing table (V7.0: modular)
-├── settings.template.json        (10 keys)    Env var template — all placeholders
+├── settings.template.json        (13 keys)   Env var template — all placeholders
 ├── mcp.template.json             (6 servers)  MCP configuration template
 ├── scripts/
 │   ├── dashscope_router.py       (850+ lines) Qwen full-model router + ticket issuer

@@ -66,7 +66,7 @@ def check_ticket(tool_name: str, file_path: str) -> int:
     print("", file=sys.stderr)
     print("  This file requires tri-party review before modification.", file=sys.stderr)
     print("  Run the synergy router with --ticket-for:", file=sys.stderr)
-    print(f"    python ~/.claude/scripts/dashscope_router.py code --ticket-for {file_path} ...", file=sys.stderr)
+    print(f"    python ~/.claude/scripts/dashscope_router.py code \"review this file\" --role Surgeon --ticket-for {file_path}", file=sys.stderr)
     print("", file=sys.stderr)
     print("  Do NOT bypass this check.", file=sys.stderr)
     print("=" * 60, file=sys.stderr)

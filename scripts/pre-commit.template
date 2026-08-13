@@ -6,7 +6,7 @@
 # ============================================================
 
 LOCK_DIR=".claude/synergy_locks"
-SOURCE_EXTS="py|vue|cpp|js|ts|h|c|cs|java|go|rs|swift|kt"
+SOURCE_EXTS="py|vue|cpp|js|ts|h|c|cs|java|go|rs|swift|kt|rb|php"
 
 # 获取暂存区文件
 STAGED=$(git diff --cached --name-only 2>/dev/null)

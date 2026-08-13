@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="cover_seedream.png" alt="Model Federation V7.0" width="800">
+  <img src="cover_seedream.jpg" alt="Model Federation V7.0" width="800">
 </p>
 
 <p align="center">
@@ -204,7 +204,7 @@ model-federation/
 ├── README.md                     ← English
 ├── README_zh.md                  ← 中文（你在这里）
 ├── CLAUDE.template.md            (~140行) 核心规则 + JIT 路由表（V7.0: 模块化架构）
-├── settings.template.json        (10把Key) 环境变量模板 — 全部占位符
+├── settings.template.json        (13把Key) 环境变量模板 — 全部占位符
 ├── mcp.template.json             (6个MCP) 服务器配置模板
 ├── scripts/
 │   ├── dashscope_router.py       (850+行) Qwen 全模型路由 + 通行证签发

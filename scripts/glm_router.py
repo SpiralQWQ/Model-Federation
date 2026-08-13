@@ -299,6 +299,34 @@ def glm_reasoning(task: str) -> dict:
 
 
 # ═══════════════════════════════════════════════════════════
+# 🎫 协同通行证签发 — Ticket Lock 配套
+# ═══════════════════════════════════════════════════════════
+def _issue_synergy_ticket(file_path: str, model: str, task_type: str) -> Optional[str]:
+    """
+    为指定文件签发协同通行证 .claude/synergy_locks/<basename>.ticket。
+    通行证存在时，check_synergy_ticket.py / pre-commit hook 放行 Edit/Write/commit。
+    返回 ticket 绝对路径；签发失败返回 None。
+    """
+    try:
+        base = os.path.basename(file_path)
+        lock_dir = os.path.join(os.getcwd(), ".claude", "synergy_locks")
+        os.makedirs(lock_dir, exist_ok=True)
+        ticket_path = os.path.join(lock_dir, f"{base}.ticket")
+        content = (
+            f"engine: {model}\n"
+            f"task_type: {task_type}\n"
+            f"issued_at: {_dt.now().isoformat()}\n"
+            f"target: {base}\n"
+        )
+        with open(ticket_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        return ticket_path
+    except Exception as e:
+        print(f"[GLM] 通行证签发失败: {e}", file=sys.stderr)
+        return None
+
+
+# ═══════════════════════════════════════════════════════════
 # CLI 入口
 # ═══════════════════════════════════════════════════════════
 if __name__ == "__main__":
@@ -316,6 +344,7 @@ if __name__ == "__main__":
         print("  --image <path>      图片路径（vision 任务）")
         print("  --video-url <url>   视频 URL（vision 任务）")
         print("  --role <角色名>      三方协同角色标注（如 主刀医生/质检护士）")
+        print("  --ticket-for <file>  为文件签发协同通行证（Edit/Write/commit 需要）")
         print("  --prompt-file <path> 从文件读取长 Prompt（超长代码场景）")
         print("  --max-tokens <n>    最大输出 token 数")
         sys.exit(0)
@@ -340,6 +369,8 @@ if __name__ == "__main__":
             i += 2
         elif args[i] == "--role" and i + 1 < len(args):
             kwargs["role"] = args[i + 1]; i += 2
+        elif args[i] == "--ticket-for" and i + 1 < len(args):
+            kwargs["ticket_for"] = args[i + 1]; i += 2
         elif args[i] == "--max-tokens" and i + 1 < len(args):
             kwargs["max_tokens"] = int(args[i + 1]); i += 2
         else:
@@ -350,9 +381,21 @@ if __name__ == "__main__":
         print("[GLM] 请提供 prompt 参数", file=sys.stderr)
         sys.exit(1)
 
+    # 分离 --ticket-for（不传给模型调用，仅用于调用成功后签发通行证）
+    ticket_for = kwargs.pop("ticket_for", None)
+
     result = call_glm(task_type, prompt, **kwargs)
     if "text" in result:
         print(result["text"])
+        # ── 调用成功后为文件签发通行证 ──
+        if ticket_for:
+            ticket_path = _issue_synergy_ticket(
+                ticket_for,
+                MODEL_REGISTRY.get(task_type, {}).get("model", "?"),
+                task_type,
+            )
+            if ticket_path:
+                print(f"✅ [GLM 通行证] 已为 {os.path.basename(ticket_for)} 签发: {ticket_path}", file=sys.stderr)
     else:
         print(f"[GLM Error] {result.get('error', 'unknown')}", file=sys.stderr)
         sys.exit(1)
