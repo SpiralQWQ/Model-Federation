@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="cover_seedream.jpg" alt="Model Federation V7.0" width="800">
+  <img src="cover_seedream.jpg" alt="Model Federation" width="800">
 </p>
 
 <p align="center">
@@ -7,13 +7,15 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-7.1-blue" alt="Version">
+  <img src="https://img.shields.io/badge/version-7.2-blue" alt="Version">
   <img src="https://img.shields.io/badge/python-3.10+-green" alt="Python">
   <img src="https://img.shields.io/badge/license-MIT-brightgreen" alt="License">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platform">
+  <img src="https://img.shields.io/badge/PRs-welcome-orange" alt="PRs Welcome">
+  <img src="https://img.shields.io/github/actions/workflow/status/SpiralQWQ/model-federation/ci.yml?branch=master&label=CI" alt="CI">
 </p>
 
-<h1 align="center">Model Federation V7.1</h1>
+<h1 align="center">Model Federation V7.2</h1>
 <p align="center"><b>Local Multi-Model Federation Agent for Claude Code</b></p>
 
 <p align="center">
@@ -23,20 +25,26 @@
 
 ---
 
-## 💛 Support / Tip
+## Table of Contents
 
-If this project has helped you in any way, you're welcome to buy me a coffee. It's completely voluntary — the project stays free and open-source regardless. For an independent developer, every small token of appreciation matters.
+- [✨ Features](#-features)
+- [🧠 How It Works](#-how-it-works)
+- [📦 Requirements](#-requirements)
+- [🚀 Quick Start](#-quick-start)
+- [🔧 Configuration](#-configuration)
+- [📁 Project Structure](#-project-structure)
+- [🔍 End-to-End Workflow](#-end-to-end-workflow)
+- [📈 Companion Projects](#-companion-projects)
+- [❓ FAQ](#-faq)
+- [🤝 Contributing](#-contributing)
+- [📄 License](#-license)
+- [💛 Support](#-support)
 
-<p align="center">
-  <img src="assets/donate_wechat.jpg" alt="WeChat Pay" width="200">
-  <img src="assets/donate_alipay.jpg" alt="Alipay" width="200">
-</p>
+---
 
-<p align="center"><i>Thanks for reading all the way down here. 🙏</i></p>
+## ✨ Features
 
-## What It Does
-
-This system transforms your Claude Code into a multi-model development team. It uses a **modular architecture** — core rules live in `CLAUDE.template.md` (~140 lines), detailed protocols in `spec/` directory loaded on demand via a Just-In-Time (JIT) routing table.
+This system transforms your Claude Code into a multi-model development team. It uses a **modular architecture** — core rules live in `CLAUDE.template.md` (~140 lines), detailed protocols in `spec/` loaded on demand via a Just-In-Time (JIT) routing table.
 
 | Component | What It Does |
 |:---------:|------|
@@ -47,9 +55,13 @@ This system transforms your Claude Code into a multi-model development team. It 
 | ⚖️ | **DeepSeek Arbiter** — judges all outputs, adopts right, rejects wrong |
 | 🔐 | **Gemini Auditor** — security scan & final compliance check (keyword "四方") |
 | 🎫 | **Ticket Lock** — physical gate before Edit/Write/git-commit |
-| 📊 | **Quantified Data** — ActivityWatch + onefetch + git stats → daily journal (pipeline by [dev-log-tool](https://github.com/SpiralQWQ/dev-log-tool)) |
+| 📊 | **Quantified Data** — ActivityWatch + onefetch + git stats → daily journal (via [dev-log-tool](https://github.com/SpiralQWQ/dev-log-tool)) |
 
-## Architecture
+**Why multi-model?** A single model has blind spots. This federation routes each task to the model that excels at it, cross-validates with an independent inspector, and arbitrates disagreements — then enforces the whole process with a physical ticket lock so nothing ships unverified.
+
+---
+
+## 🧠 How It Works
 
 ```
 User Prompt
@@ -85,13 +97,11 @@ Before git commit  ──▶ pre-commit hook          ──▶ No ticket? BLOCK
 After commit        ──▶ post-commit              ──▶ Tickets consumed
 ```
 
-This is not a "please remember" rule. It's operating-system-level enforcement.
+This is not a "please remember" rule. It's operating-system-level enforcement. Every core-code change carries a physical ticket issued by the router scripts, and `git commit` verifies it — no ticket, no commit.
 
 ---
 
-## Installation
-
-### Prerequisites
+## 📦 Requirements
 
 | Requirement | Minimum | Check |
 |------------|:-------:|-------|
@@ -100,7 +110,11 @@ This is not a "please remember" rule. It's operating-system-level enforcement.
 | Claude Code | latest | `claude --version` |
 | OS | Windows 10+ / macOS 12+ / Ubuntu 20.04+ | — |
 
-> ℹ️ Zero third-party Python dependencies. All router scripts use only stdlib. Optional: `Pillow` for image resizing in vision_analyzer.
+> ℹ️ **Zero third-party Python dependencies.** All router scripts use only the Python standard library. Optional: `Pillow` enables image downscaling in `vision_analyzer.py` (auto-fallback to raw encoding without it).
+
+---
+
+## 🚀 Quick Start
 
 ### Step 1 — Install Claude Code
 
@@ -120,7 +134,7 @@ You need **at least 2 keys** for the full experience (3 recommended):
 | **Gemini**<br><sub>(optional)</sub> | [aistudio.google.com](https://aistudio.google.com/apikey) | gemini-3.5-flash | Free tier |
 | **Suitui-AI**<br><sub>(optional)</sub> | [xskill.ai](https://www.xskill.ai/) | Seedance/Hailuo | Credits |
 
-> 💡 **Not using DeepSeek?** Delete `ANTHROPIC_BASE_URL` in `settings.template.json` and point `ANTHROPIC_API_KEY` to [Anthropic's Console](https://console.anthropic.com/).
+> 💡 **Not using DeepSeek?** Remove `ANTHROPIC_BASE_URL` from `settings.template.json` and point `ANTHROPIC_API_KEY` to [Anthropic's Console](https://console.anthropic.com/).
 
 ### Step 3 — Deploy Configs
 
@@ -132,9 +146,13 @@ mkdir -p ~/.claude/scripts
 cp scripts/*.py         ~/.claude/scripts/
 ```
 
-### Step 4 — Fill In Your Keys
+### Step 4 — Fill In Placeholders
 
-Edit `~/.claude/settings.json`. Replace every `<YOUR_*_HERE>` placeholder.
+Edit `~/.claude/settings.json`, then open `~/.claude/CLAUDE.md`, `~/.claude/.mcp.json` and the copied `spec/` files. Replace **every** placeholder — anything in angle brackets (`<YOUR_...>`) — with your real values:
+
+- `<YOUR_API_KEY_HERE>` / `<YOUR_QWEN_API_KEY>` / `<YOUR_GEMINI_API_KEY>` / `<YOUR_XSKILL_API_KEY>` / `<YOUR_GLM_API_KEY>` — your API keys
+- `<YOUR_WORKSPACE>` — the absolute path to your project directory (used by file permissions, MCP servers, and spec/ examples)
+- `<YOUR_EDGE_PATH>` — path to your Edge browser executable (Playwright MCP only)
 
 ### Step 5 — Deploy Ticket Lock
 
@@ -143,9 +161,9 @@ cp scripts/pre-commit.template .git/hooks/pre-commit
 chmod +x .git/hooks/pre-commit
 ```
 
-### Step 6 — (V7.0) Deploy Spec Directory
+### Step 6 — Deploy Spec Directory
 
-Copy `spec/` to your project root (required for JIT routing table):
+Copy `spec/` to your project root (required for the JIT routing table):
 
 ```bash
 cp -r spec/ /path/to/your/project/spec/
@@ -163,67 +181,70 @@ Ask a technical question. If you see an `Intent_Sniffer` YAML block and `🔗` l
 
 ---
 
-## FAQ
+## 🔧 Configuration
 
-<details>
-<summary><b>Q: Can I use only Qwen without GLM?</b></summary>
-Yes. The system auto-degrades to DS+Qwen dual-mode and logs the degradation.
-</details>
+### API Keys (env)
 
-<details>
-<summary><b>Q: How much latency does tri-party add?</b></summary>
-10–30 seconds. Simple queries take the fast lane and skip synergy entirely.
-</details>
+All keys are read from environment variables injected by `settings.json` — **never hardcoded**:
 
-<details>
-<summary><b>Q: Where are the log files?</b></summary>
-<code>./模型协同日志/</code> in your project root. ~1–2 KB each, 1,000 entries ≈ 2 MB.
-</details>
+| Variable | Provider | Used By |
+|----------|----------|---------|
+| `ANTHROPIC_API_KEY` | DeepSeek / Anthropic | Claude Code core (Intent Sniffer, Arbiter) |
+| `QWEN_API_KEY` | Alibaba DashScope | `dashscope_router.py`, `vision_analyzer.py` |
+| `GLM_API_KEY` | Zhipu GLM | `glm_router.py`, `vision_analyzer.py` |
+| `GEMINI_API_KEY` | Google | `vision_analyzer.py` (Gemini backend) |
+| `XSKILL_API_KEY` | Suitui-AI | third-party image/video generation |
+| `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` / `OSS_BUCKET_NAME` / `OSS_ENDPOINT` | Alibaba OSS | video upload for `video_understanding` (optional) |
 
-<details>
-<summary><b>Q: Can I bypass the ticket lock?</b></summary>
-No. <code>Edit</code>/<code>Write</code> on source files are intercepted by a PreToolUse hook. <code>git commit</code> is intercepted by a pre-commit hook. Raw Bash redirects are caught by the commit hook.
-</details>
+### MCP Servers (mcp.template.json)
 
-<details>
-<summary><b>Q: What is the quantified data collection in V7.0?</b></summary>
-Provided by the companion repo <a href="https://github.com/SpiralQWQ/dev-log-tool"><b>dev-log-tool</b></a> (<a href="https://gitee.com/Spiral_QWQ/dev-log-tool">Gitee mirror</a>). It includes <code>collect/collect_daily_data.ps1</code> (ActivityWatch + onefetch + git + PSReadLine) and log templates (spec/log_templates.md). See its README for details.
-</details>
-
-<details>
-<summary><b>Q: What is the GLM quality gate?</b></summary>
-V7.0's new GLM quality gate: before any file write (config changes, CLAUDE.md edits, etc.), the output must pass a GLM quality check with score ≥ 9.8/10. Every line of output is third-party verified before landing.
-</details>
+| Server | Purpose |
+|--------|---------|
+| `filesystem` | File access scoped to your workspace |
+| `ffmpeg` | Video/audio processing |
+| `minimax-mcp` | TTS / audio generation |
+| `playwright-edge` | Browser automation (Edge) |
+| `apiz` | MCP gateway (needs its own API key) |
+| `unity-editor-mcp` | Unity Editor control |
 
 ---
 
-## File Tree
+## 📁 Project Structure
 
 ```
 model-federation/
-├── README.md                     ← English (you are here)
-├── README_zh.md                  ← 中文
-├── CLAUDE.template.md            (~140 lines) Core rules + JIT routing table (V7.0: modular)
-├── settings.template.json        (13 keys)   Env var template — all placeholders
-├── mcp.template.json             (6 servers)  MCP configuration template
+├── LICENSE                    ← MIT
+├── README.md / README_zh.md   ← EN / 中文
+├── CHANGELOG.md / CHANGELOG_zh.md
+├── CLAUDE.template.md         (~140 lines) Core rules + JIT routing table
+├── settings.template.json     Env + permissions + hook template — all placeholders
+├── mcp.template.json          (6 servers) MCP configuration template
+├── requirements.txt           Zero mandatory deps (Pillow optional)
+├── assets/                    Donation QR codes
 ├── scripts/
-│   ├── dashscope_router.py       (850+ lines) Qwen full-model router + ticket issuer
-│   ├── glm_router.py             (360+ lines) GLM full-model router + ticket issuer
-│   ├── vision_analyzer.py        (340+ lines) Parallel dual-vision (Qwen-VL + GLM-4.6V)
-│   ├── check_synergy_ticket.py   Ticket Lock hook (PreToolUse — blocks Edit/Write)
-│   └── pre-commit.template       Git hook (blocks commit without ticket)
-└── spec/                         ⬅ V7.0 Modular specs, loaded by JIT routing table
-    ├── collaboration.md          Tri-party / four-party protocols
-    ├── code_review.md            Pre-submit checklist
-    ├── vision_rules.md           Dual vision analysis rules
-    ├── billing_rules.md          Token billing categories & report format
-    ├── superpowers.md            Superpowers skill inventory
-    └── log_templates.md          Log naming & content requirements
+│   ├── dashscope_router.py    (870+ lines) Qwen full-model router + ticket issuer
+│   ├── glm_router.py          (400+ lines) GLM full-model router + ticket issuer
+│   ├── vision_analyzer.py     (360+ lines) Multi-backend vision (parallel dual-validation)
+│   ├── check_synergy_ticket.py  Ticket Lock hook (PreToolUse — blocks Edit/Write)
+│   └── pre-commit.template    Git hook (blocks commit without ticket)
+├── spec/                      ⬅ Modular specs, loaded by JIT routing table
+│   ├── collaboration.md       三/四方协同协议 (pipeline)
+│   ├── code_review.md         代码审查 5 维度 (pipeline)
+│   ├── superpowers.md         Superpowers 技能清单
+│   ├── vision_rules.md        多模态视觉双规
+│   ├── image_gen.md           生图生视频管线
+│   ├── dual_engine.md         百炼 DashScope 路由
+│   ├── glm_routing.md         GLM 模型路由
+│   ├── opencode_routing.md    OpenCode 选型参考
+│   ├── log_templates.md       协同日志模板
+│   ├── data_toolchain.md      数据采集工具链
+│   └── billing_rules.md       Token 计费规则
+└── docs/                      Release reports & acceptance docs
 ```
 
 ---
 
-## Workflow (End to End)
+## 🔍 End-to-End Workflow
 
 ```
 User: "review this function"
@@ -258,7 +279,7 @@ User: "review this function"
 
 ---
 
-## Quantified Data Pipeline (V7.0 NEW)
+## 📈 Companion Projects
 
 Quantified data collection is provided by the **companion repo** — model-federation focuses on model routing and collaboration, while `dev-log-tool` handles journal archiving + data collection:
 
@@ -267,24 +288,45 @@ Quantified data collection is provided by the **companion repo** — model-feder
 | **model-federation** | [SpiralQWQ/model-federation](https://github.com/SpiralQWQ/model-federation) | [Spiral_QWQ/model-federation](https://gitee.com/Spiral_QWQ/model-federation) | Model routing, Ticket Lock, spec/ |
 | **dev-log-tool** | [SpiralQWQ/dev-log-tool](https://github.com/SpiralQWQ/dev-log-tool) | [Spiral_QWQ/dev-log-tool](https://gitee.com/Spiral_QWQ/dev-log-tool) | Log templates, collection scripts, workflow |
 
-```
-ActivityWatch (time tracking) ──┐
-onefetch (repo snapshot) ───────┤──→ dev-log-tool/collect/collect_daily_data.ps1 ──→ daily_data.json ──→ journal
-git log (commit stats) ─────────┤
-PSReadLine (terminal history) ──┘
-```
-
 Both repos are independently published but designed to work together. After deploying model-federation, also pull dev-log-tool for the complete logging workflow.
 
 ---
 
-## Changelog
+## ❓ FAQ
 
-See [CHANGELOG.md](CHANGELOG.md) for version history.
+<details>
+<summary><b>Q: Can I use only Qwen without GLM?</b></summary>
+Yes. The system auto-degrades to DS+Qwen dual-mode and logs the degradation.
+</details>
+
+<details>
+<summary><b>Q: How much latency does tri-party add?</b></summary>
+10–30 seconds. Simple queries take the fast lane and skip synergy entirely.
+</details>
+
+<details>
+<summary><b>Q: Where are the log files?</b></summary>
+<code>./模型协同日志/</code> in your project root. ~1–2 KB each, 1,000 entries ≈ 2 MB. The directory is auto-created and git-ignored.
+</details>
+
+<details>
+<summary><b>Q: Can I bypass the ticket lock?</b></summary>
+No. <code>Edit</code>/<code>Write</code> on source files are intercepted by a PreToolUse hook. <code>git commit</code> is intercepted by a pre-commit hook. Raw Bash redirects are caught by the commit hook.
+</details>
+
+<details>
+<summary><b>Q: What is the GLM quality gate?</b></summary>
+Before any file write (config changes, CLAUDE.md edits, etc.), the output must pass a GLM quality check with score ≥ 9.8/10. Every line of output is third-party verified before landing.
+</details>
+
+<details>
+<summary><b>Q: Which spec files are loaded for which scenarios?</b></summary>
+The JIT routing table in <code>CLAUDE.template.md</code> maps 11 scenarios (synergy, code review, vision, image gen, DashScope, GLM, OpenCode, logging, data collection, billing, security audit) to <code>spec/*.md</code>. The relevant spec is read only when its trigger word appears.
+</details>
 
 ---
 
-## Contributing
+## 🤝 Contributing
 
 Found a bug? Have a feature idea? Open an issue or PR. Include:
 
@@ -297,8 +339,23 @@ PRs welcome — especially for:
 - Platform-specific hook implementations
 - Security hardening
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
 ---
 
-## License
+## 📄 License
 
-MIT © Spiral
+[MIT](LICENSE) © Spiral
+
+---
+
+## 💛 Support
+
+If this project has helped you in any way, you're welcome to buy me a coffee. It's completely voluntary — the project stays free and open-source regardless. For an independent developer, every small token of appreciation matters.
+
+<p align="center">
+  <img src="assets/donate_wechat.jpg" alt="WeChat Pay" width="200">
+  <img src="assets/donate_alipay.jpg" alt="Alipay" width="200">
+</p>
+
+<p align="center"><i>Thanks for reading all the way down here. 🙏</i></p>

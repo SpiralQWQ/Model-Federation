@@ -24,13 +24,13 @@ DeepSeek 对两者的提取结果进行交叉比对融合 → 提升识别精度
 
 ```bash
 # 默认视觉双规
-python <YOUR_WORKSPACE>/scripts/vision_analyzer.py <图片路径> "<提示词>" parallel
+python ~/.claude/scripts/vision_analyzer.py <图片路径> "<提示词>" parallel
 
 # 仅 qwen-vl-max
-python <YOUR_WORKSPACE>/scripts/dashscope_router.py image_analysis --image <路径>
+python ~/.claude/scripts/dashscope_router.py image_analysis --image <路径>
 
 # 仅 GLM 视觉
-python <YOUR_WORKSPACE>/scripts/glm_router.py vision --image <路径> "描述"
+python ~/.claude/scripts/glm_router.py vision --image <路径> "描述"
 ```
 
 ## 禁止

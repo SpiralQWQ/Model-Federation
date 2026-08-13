@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+
+jobs:
+  validate:
+    name: Validate (compile + templates + links)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Compile all Python scripts
+        run: python -m py_compile scripts/*.py
+
+      - name: Validate template JSON
+        run: python -c "import json; [json.load(open(f, encoding='utf-8-sig')) for f in ['settings.template.json','mcp.template.json']]; print('templates OK')"
+
+      - name: Verify every spec file is documented in README
+        run: |
+          python - <<'EOF'
+          import pathlib
+          readme = pathlib.Path('README.md').read_text(encoding='utf-8')
+          actual = [p.name for p in pathlib.Path('spec').glob('*.md')]
+          missing = [f for f in actual if f not in readme]
+          assert not missing, f'spec files not mentioned in README: {missing}'
+          print(f'OK: all {len(actual)} spec files are documented in README')
+          EOF
+
+      - name: Verify referenced images exist
+        run: |
+          python - <<'EOF'
+          import pathlib, re
+          readme = pathlib.Path('README.md').read_text(encoding='utf-8')
+          images = set(re.findall(r'(?:assets/|cover_)[A-Za-z0-9_./-]+\.(?:jpg|png)', readme))
+          missing = [i for i in images if not pathlib.Path(i).exists()]
+          assert not missing, f'Missing images referenced in README: {missing}'
+          print(f'OK: all {len(images)} images in README exist')
+          EOF

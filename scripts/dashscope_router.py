@@ -39,10 +39,6 @@ BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 # 图像/视频生成用原生 DashScope API
 DASHSCOPE_API_URL = "https://dashscope.aliyuncs.com/api/v1"
 
-if not QWEN_API_KEY:
-    print("❌ QWEN_API_KEY 未设置！请在 settings.json env 中配置。", file=sys.stderr)
-    sys.exit(1)
-
 HEADERS = {
     "Content-Type": "application/json",
     "Authorization": f"Bearer {QWEN_API_KEY}"
@@ -288,6 +284,10 @@ def call_dashscope(task_type: str, prompt: str, **kwargs) -> dict:
             "error": f"未知任务类型: {task_type}",
             "available": list(MODEL_REGISTRY.keys())
         }
+
+    # API Key 守卫：无 Key 时返回明确错误，允许 --list/--help 等无需 Key 的功能正常使用
+    if not QWEN_API_KEY:
+        return {"error": "QWEN_API_KEY 未配置，百炼引擎不可用。请在 settings.json env 中配置。"}
 
     model = config["model"]
     api_type = config.get("api_type", "openai_compatible")
