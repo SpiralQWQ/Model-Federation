@@ -239,7 +239,6 @@ model-federation/
 │   ├── log_templates.md       协同日志模板
 │   ├── data_toolchain.md      数据采集工具链
 │   └── billing_rules.md       Token 计费规则
-└── docs/                      Release reports & acceptance docs
 ```
 
 ---
