@@ -27,19 +27,19 @@
 
 ## Table of Contents
 
-- [✨ Features](#-features)
-- [🧠 How It Works](#-how-it-works)
-- [📦 Requirements](#-requirements)
-- [🚀 Quick Start](#-quick-start)
-- [🔧 Configuration](#-configuration)
-- [📁 Project Structure](#-project-structure)
-- [🔍 End-to-End Workflow](#-end-to-end-workflow)
-- [📈 Companion Projects](#-companion-projects)
-- [❓ FAQ](#-faq)
-- [📜 Changelog](#-changelog)
-- [🤝 Contributing](#-contributing)
-- [📄 License](#-license)
-- [💛 Support](#-support)
+- [✨ Features](#features)
+- [🧠 How It Works](#how-it-works)
+- [📦 Requirements](#requirements)
+- [🚀 Quick Start](#quick-start)
+- [🔧 Configuration](#configuration)
+- [📁 Project Structure](#project-structure)
+- [🔍 End-to-End Workflow](#end-to-end-workflow)
+- [📈 Companion Projects](#companion-projects)
+- [❓ FAQ](#faq)
+- [📜 Changelog](#changelog)
+- [🤝 Contributing](#contributing)
+- [📄 License](#license)
+- [💛 Support](#support)
 
 ---
 
