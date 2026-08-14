@@ -1,71 +1,66 @@
 # 双引擎协同（DeepSeek + 百炼 DashScope）— 管线阶段
 
 > **所属管线**：Phase 2（执行）→ Phase 3（质检）
-> **触发方式**：JIT 路由 → "百炼/DashScope/双引擎"场景（触发词: 百炼/DashScope/双引擎）
-> **用途**：DeepSeek 决策脑 + 百炼 DashScope 领域专家协同路由
-> **质量门禁**：Qwen + GLM 各自独立审查，均 ≥9.5 方通过
+> **触发方式**：JIT 路由 → "双引擎"场景（触发词: 双引擎/领域专家协同）
+> **用途**：主引擎（决策/编排）+ 领域专家（专项执行）协同路由
+> **质量门禁**：交付前通过独立质量校验
 
 ---
 
 ## 核心原则
 
-DeepSeek 是「决策脑」，百炼 DashScope 是「领域专家」。所有任务走 **拆解 → 专家执行 → 二次评估** 闭环，调用后必须落盘物理日志（Log = Truth）。
+主引擎负责「决策/编排」，领域专家负责「专项执行」。所有任务走 **拆解 → 专家执行 → 二次评估** 闭环，调用后必须落盘物理日志（Log = Truth）。
 
-## 模型路由规则（对应 `scripts/dashscope_router.py`）
+## 模型路由规则（由领域路由层管理）
 
-| 任务类型 | 百炼模型 | 上下文 | 触发条件 |
+| 任务类型 | 领域模型 | 上下文 | 触发条件 |
 |---------|---------|--------|---------|
-| 推理 / decision | `qwen-max` | 32K | 复杂推理、数学推演、架构设计、策略决策 |
-| 代码 / code_review | `qwen3-coder-plus` | 128K | 代码生成、重构、Bug 修复、单元测试 |
-| 长文本 | `qwen-long` | 10M | 千万字长文本、跨文档分析 |
-| 视频理解 | `qwen3-vl-plus` | 多模态 | 视频内容理解、监控分析 |
-| 图片分析 | `qwen-vl-max` | 多模态 | 默认图片分析、图表理解、OCR |
-| 图像生成 | `wan2.7-image-pro` | N/A | 文生图（原生 DashScope 异步 API） |
+| 推理 / decision | 推理旗舰模型 | 中 | 复杂推理、数学推演、架构设计、策略决策 |
+| 代码 / code_review | 代码专家模型 | 中 | 代码生成、重构、Bug 修复、单元测试 |
+| 长文本 | 长文本模型 | 大 | 超长文本、跨文档分析 |
+| 视频理解 | 多模态视频模型 | 多模态 | 视频内容理解、监控分析 |
+| 图片分析 | 多模态图像模型 | 多模态 | 默认图片分析、图表理解、OCR |
+| 图像生成 | 图像生成模型 | N/A | 文生图（原生异步 API） |
 
-> 模型名以脚本 `MODEL_REGISTRY` 为准，禁止硬编码猜测模型名。API Key 一律从环境变量 `QWEN_API_KEY` 读取。
+> 模型名以路由层的模型注册表为准，禁止硬编码猜测模型名。API Key 一律从环境变量读取（如 `<API_KEY>`）。
 
 ## 调用方式
 
-```bash
-python ~/.claude/scripts/dashscope_router.py <task_type> "<prompt>" [options]
+通过领域路由层统一调用，命令形态：
+
+```
+路由层 <task_type> "<prompt>" [options]
 
 # 示例
-python ~/.claude/scripts/dashscope_router.py code "审查并重构这个函数"
-python ~/.claude/scripts/dashscope_router.py long_text "总结" --files a.pdf b.docx
-python ~/.claude/scripts/dashscope_router.py image_analysis --image photo.jpg "描述"
-python ~/.claude/scripts/dashscope_router.py image_gen "赛博朋克城市" --size 1024*1024 --compare
+路由层 code "审查并重构这个函数"
+路由层 long_text "总结" --files a.pdf b.docx
+路由层 image_analysis --image photo.jpg "描述"
+路由层 image_gen "赛博朋克城市" --size 1024*1024 --compare
 ```
 
-**选项**：`--image <path|url>`（多模态）· `--files <paths>`（长文本）· `--size <WxH>` · `--compare`（跨平台对比）· `--role <角色>` · `--ticket-for <file>`（签发通行证）· `--prompt-file <path>`（超长 Prompt）
+**选项**：`--image <path|url>`（多模态）· `--files <paths>`（长文本）· `--size <WxH>` · `--compare`（跨平台对比）· `--role <角色>` · `--prompt-file <path>`（超长 Prompt）
 
 ## 协同执行协议
 
-1. DeepSeek 拆解任务 + 明确需要的百炼专家
-2. 日志可见性：打印 `🔗 [双引擎协同] 调用百炼模型名`
-3. 调用成功后自动落盘 `模型协同日志/` 物理日志
-4. DeepSeek 二次评估百炼输出 → 输出 Token 消耗统计
+1. 主引擎拆解任务 + 明确需要的领域专家
+2. 日志可见性：打印 `🔗 [双引擎协同] 调用领域模型名`
+3. 调用成功后自动落盘协同日志目录物理日志
+4. 主引擎二次评估领域专家输出 → 输出 Token 消耗统计
 
 ## 模型选型规则
 
-- 代码任务（>50 行或架构变更）→ `qwen3-coder-plus` + GLM 双审
-- 长文本（3 文件以上）→ `qwen-long`
-- 推理/决策（方案对比/风险评估）→ `qwen-max`
+- 代码任务（>50 行或架构变更）→ 代码专家模型 + 复核引擎双审
+- 长文本（3 文件以上）→ 长文本模型
+- 推理/决策（方案对比/风险评估）→ 推理旗舰模型
 
 ---
-## 质检门禁（Phase 3 — Qwen + GLM 各自独立审查，均≥9.5 方通过）
+## 质量校验
 
-### 检查项细则
+交付前按下列检查项逐项校验，任一不满足即返工直至通过（建议引入独立复核方交叉验证，避免单一视角遗漏）。
 
-| 检查项 | 具体判定标准 | Qwen 评分 | GLM 评分 |
-|--------|------------|:---------:|:--------:|
-| 模型选型正确 | 任务类型匹配对应模型（代码→qwen3-coder-plus，推理→qwen-max 等）。错选 → 扣 4 分 | /10 | /10 |
-| 调用成功 | dashscope_router.py 返回有效响应，无超时/报错。报错未处理 → 扣 3 分 | /10 | /10 |
-| Token 播报 | 调用后按 billing_rules.md 格式输出 Token 消耗。缺少 → 扣 2 分 | /10 | /10 |
-| 无硬编码 Key | 代码中无明文 `QWEN_API_KEY`。发现 → 扣 5 分 | /10 | /10 |
-
-### 通过条件
-
-```
-Qwen 评分 ≥ 9.5 AND GLM 评分 ≥ 9.5 → [质检] 裁决: 通过
-Qwen 评分 < 9.5 OR GLM 评分 < 9.5 → [质检] 裁决: 返工（标注扣分项）
-```
+| 检查项 | 判定标准 |
+|--------|---------|
+| 模型选型正确 | 任务类型匹配对应能力模型（代码→代码专家，推理→推理旗舰等） |
+| 调用成功 | 路由层返回有效响应，无超时/报错；报错已处理 |
+| Token 播报 | 调用后按计费播报规范输出 Token 消耗 |
+| 无硬编码 Key | 代码中无明文 API Key |

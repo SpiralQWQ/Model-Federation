@@ -2,60 +2,52 @@
 
 > **所属管线**：Phase 2（执行）→ Phase 3（质检）
 > **触发方式**：JIT 路由 → "GLM/智谱"场景（触发词: GLM/智谱）
-> **用途**：智谱 AI GLM 作为第三引擎（语义与边界专家）的模型清单与调用方式
-> **质量门禁**：Qwen + GLM 各自独立审查，均 ≥9.5 方通过
+> **用途**：第三方语义/边界专家引擎（如智谱 GLM 系列）的模型清单与调用方式
+> **质量门禁**：交付前通过独立质量校验
 
 ---
 
-## 路由脚本与配置
+## 路由层与配置
 
-- 脚本：`~/.claude/scripts/glm_router.py`
-- API Key：环境变量 `GLM_API_KEY`（未配置时自动降级，允许 DS+Qwen 双引擎运行）
-- 端点：`https://open.bigmodel.cn/api/paas/v4`
+- 由领域路由层统一管理
+- API Key：从环境变量读取（如 `<API_KEY>`；未配置时自动降级，允许双引擎运行）
+- 端点：模型提供商的官方 API 端点
 
-## 模型清单（对应 `scripts/glm_router.py` MODEL_REGISTRY）
+## 模型清单（以路由层模型注册表为准）
 
-| 任务类型 | 模型 | 上下文 | 计费 |
+| 任务类型 | 模型能力 | 上下文 | 计费类型 |
 |---------|------|--------|------|
-| 日常语义 / 长尾边界 | `glm-4.5-air` | 128K | 赠送额度内 |
-| 复杂推理 / 逻辑校验 | `glm-4.7` | 128K | 按量扣费 |
-| 快速响应 / 高并发 | `glm-4.7-flash` | 128K | 按量扣费 |
-| 免费视觉理解 | `glm-4.6v-flash` | 多模态 | 免费模型 |
+| 日常语义 / 长尾边界 | 轻量语义模型 | 中 | 赠送额度内 |
+| 复杂推理 / 逻辑校验 | 推理模型 | 中 | 按量扣费 |
+| 快速响应 / 高并发 | 快速响应模型 | 中 | 按量扣费 |
+| 视觉理解 | 视觉模型 | 多模态 | 免费模型 |
 
 ## 调用方式
 
-```bash
-python ~/.claude/scripts/glm_router.py <task_type> "<prompt>" [options]
+通过领域路由层统一调用：
 
-# 示例
-python ~/.claude/scripts/glm_router.py semantic "请对以下内容做语义一致性校验"
-python ~/.claude/scripts/glm_router.py reasoning "复杂推理问题"
-python ~/.claude/scripts/glm_router.py fast "快速审查"
-python ~/.claude/scripts/glm_router.py vision --image photo.jpg "描述图片"
+```
+路由层 semantic "请对以下内容做语义一致性校验"
+路由层 reasoning "复杂推理问题"
+路由层 fast "快速审查"
+路由层 vision --image photo.jpg "描述图片"
 ```
 
-**选项**：`--image <path>`（vision 任务）· `--video-url <url>` · `--role <角色>` · `--ticket-for <file>`（签发通行证）· `--prompt-file <path>` · `--max-tokens <n>`
+**选项**：`--image <path>`（vision 任务）· `--video-url <url>` · `--role <角色>` · `--prompt-file <path>` · `--max-tokens <n>`
 
 ## 协同协议
 
-1. GLM 作为独立质检方，与 Qwen 交叉验证（避免互相污染）
-2. 调用成功后自动落盘 `模型协同日志/` 物理日志
-3. 无 GLM_API_KEY 时打印降级警告，不崩溃
+1. 领域专家作为独立质检方，与另一复核引擎交叉验证（避免互相污染）
+2. 调用成功后自动落盘协同日志目录物理日志
+3. 未配置 API Key 时打印降级警告，不崩溃
 
 ---
-## 质检门禁（Phase 3 — Qwen + GLM 各自独立审查，均≥9.5 方通过）
+## 质量校验
 
-### 检查项细则
+交付前按下列检查项逐项校验，任一不满足即返工直至通过（建议引入独立复核方交叉验证，避免单一视角遗漏）。
 
-| 检查项 | 具体判定标准 | Qwen 评分 | GLM 评分 |
-|--------|------------|:---------:|:--------:|
-| 模型选型正确 | 任务类型匹配对应 GLM 模型（日常→glm-4.5-air，推理→glm-4.7 等）。错选 → 扣 4 分 | /10 | /10 |
-| 调用成功 | glm_router.py 返回有效响应。报错未处理 → 扣 3 分 | /10 | /10 |
-| Token 播报 | 调用后按 billing_rules.md 格式输出 Token 消耗。缺少 → 扣 2 分 | /10 | /10 |
-
-### 通过条件
-
-```
-Qwen 评分 ≥ 9.5 AND GLM 评分 ≥ 9.5 → [质检] 裁决: 通过
-Qwen 评分 < 9.5 OR GLM 评分 < 9.5 → [质检] 裁决: 返工（标注扣分项）
-```
+| 检查项 | 判定标准 |
+|--------|---------|
+| 模型选型正确 | 任务类型匹配对应能力模型（日常→轻量语义，推理→推理模型等） |
+| 调用成功 | 路由层返回有效响应，报错已处理 |
+| Token 播报 | 调用后按计费播报规范输出 Token 消耗 |
